@@ -22,4 +22,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Taskfile.yml for automating backend build and run operations.
 - Added go-task for building and running the backend.
 
-
