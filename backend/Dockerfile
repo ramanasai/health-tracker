@@ -1,17 +1,21 @@
-# STAGE 1
-FROM rust:1.93.0
+# Build Stage
+FROM golang:1.25-alpine AS builder
 
 WORKDIR /app
 
-COPY . /app
+COPY go.mod go.sum ./
+RUN go mod download
 
-RUN cargo build --release
+COPY . .
+RUN go build -o server main.go
 
-# STAGE 2
-FROM scratch
+# Run Stage
+FROM alpine:latest
 
-COPY --from=0 /app/target/release/health-track /app
+WORKDIR /root/
 
-WORKDIR /app
+COPY --from=builder /app/server .
 
-ENTRYPOINT ["./health-track"]
+EXPOSE 8080
+
+CMD ["./server"]

@@ -4,3 +4,6 @@
 ./backend/target
 ./app/nginx.conf
 .env
+backend/output/
+backend/.task/
+
