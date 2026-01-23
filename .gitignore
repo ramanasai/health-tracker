@@ -1,0 +1,6 @@
+.agents
+./app/node_modules
+./app/dist
+./backend/target
+./app/nginx.conf
+.env
