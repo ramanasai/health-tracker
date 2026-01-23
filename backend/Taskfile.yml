@@ -1,0 +1,25 @@
+version: '3'
+
+tasks:
+  build:
+    desc: Build the backend binary
+    cmds:
+      - mkdir -p output
+      - go build -o output/server main.go
+    sources:
+      - ./**/*.go
+    generates:
+      - output/server
+
+  run:
+    desc: Run the backend server
+    deps: [build]
+    cmds:
+      - ./output/server
+    env:
+      port: 8080
+
+  clean:
+    desc: Clean build artifacts
+    cmds:
+      - rm -rf output
