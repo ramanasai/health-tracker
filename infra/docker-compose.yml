@@ -1,0 +1,18 @@
+services:
+  redis:
+    image: redis:alpine
+    container_name: health-track-redis
+    ports:
+      - "6379:6379"
+    user: "1001:1001"
+    networks:
+      - health-track-net
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  health-track-net:
+    driver: bridge

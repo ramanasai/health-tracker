@@ -2,6 +2,7 @@ package logger
 
 import (
 	"log"
+	"os"
 	"time"
 
 	"go.uber.org/zap"
@@ -21,13 +22,13 @@ func Init(logLevel string) {
 		enc.AppendString(t.UTC().Format("2006-01-02T15:04:05.000Z"))
 	}
 
-	// Ensure level is uppercase (INFO, DEBUG, etc.)
-	encoderConfig.EncodeLevel = zapcore.CapitalLevelEncoder
+	// Ensure level is uppercase (INFO, DEBUG, etc.) with colors
+	encoderConfig.EncodeLevel = zapcore.CapitalColorLevelEncoder
 
 	// Parse Level
 	level, err := zapcore.ParseLevel(logLevel)
 	if err != nil {
-		level = zap.InfoLevel // Default
+		level = zap.InfoLevel
 	}
 
 	config := zap.Config{
@@ -37,6 +38,9 @@ func Init(logLevel string) {
 		EncoderConfig:    encoderConfig,
 		OutputPaths:      []string{"stdout"},
 		ErrorOutputPaths: []string{"stderr"},
+		InitialFields: map[string]interface{}{
+			"pid": os.Getpid(),
+		},
 	}
 
 	Log, err = config.Build()

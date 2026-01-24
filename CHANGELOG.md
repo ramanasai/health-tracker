@@ -21,4 +21,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enhanced Zap logging configuration (JSON format, UTC timestamps, Debug level).
 - Taskfile.yml for automating backend build and run operations.
 - Added go-task for building and running the backend.
-
+- Added docker-compose.yml for setting up Redis.

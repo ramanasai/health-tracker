@@ -1,0 +1,41 @@
+version: '3'
+
+tasks:
+  default:
+    cmds:
+      - task: ps
+
+  up:
+    desc: "Start services. Usage: task up -- [service...] (e.g., task up -- redis)"
+    cmds:
+      - docker compose up -d {{.CLI_ARGS}}
+
+  down:
+    desc: "Stop and remove services. Usage: task down -- [options]"
+    cmds:
+      - docker compose down {{.CLI_ARGS}}
+
+  stop:
+    desc: "Stop services. Usage: task stop -- [service...] (e.g., task stop -- redis)"
+    cmds:
+      - docker compose stop {{.CLI_ARGS}}
+
+  start:
+    desc: "Start stopped services. Usage: task start -- [service...]"
+    cmds:
+      - docker compose start {{.CLI_ARGS}}
+
+  restart:
+    desc: "Restart services. Usage: task restart -- [service...]"
+    cmds:
+      - docker compose restart {{.CLI_ARGS}}
+
+  logs:
+    desc: "Follow logs. Usage: task logs -- [service...]"
+    cmds:
+      - docker compose logs -f {{.CLI_ARGS}}
+
+  ps:
+    desc: "List containers"
+    cmds:
+      - docker compose ps

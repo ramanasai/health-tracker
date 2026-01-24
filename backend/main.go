@@ -1,9 +1,15 @@
 package main
 
 import (
+	"context"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 
 	"github.com/ramanasai/health-tracker/backend/internal/config"
@@ -19,6 +25,19 @@ func main() {
 	logger.Init(cfg.LogLevel)
 	logger.Log.Info("Starting Health Tracker Backend", zap.String("port", cfg.Port))
 
+	// 3. Initialize Redis
+	rdb := redis.NewClient(&redis.Options{
+		Addr: cfg.RedisHost + ":" + cfg.RedisPort,
+	})
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := rdb.Ping(ctx).Err(); err != nil {
+		logger.Log.Fatal("Failed to connect to Redis", zap.Error(err))
+	}
+	logger.Log.Info("Connected to Redis", zap.String("addr", cfg.RedisHost+":"+cfg.RedisPort))
+
 	// 3. Initialize OTEL (if enabled)
 	if cfg.EnableOTEL {
 		logger.Log.Info("Enabling OpenTelemetry Tracing")
@@ -30,6 +49,12 @@ func main() {
 	if cfg.Port == "" {
 		cfg.Port = "8080"
 	}
+
+	// Set Gin to Release Mode if LogLevel is not DEBUG
+	if cfg.LogLevel != "DEBUG" && cfg.LogLevel != "debug" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
 	r := gin.New() // Use New() to avoid default logger which uses std lib
 	r.Use(gin.Recovery())
 	// Fix trusted proxies warning
@@ -66,8 +91,36 @@ func main() {
 	// TODO: Initialize OpenFGA client
 	// TODO: Initialize sqlc database connection
 
-	logger.Log.Info("Server listening", zap.String("address", ":"+cfg.Port))
-	if err := r.Run(":" + cfg.Port); err != nil {
-		logger.Log.Fatal("Failed to start server", zap.Error(err))
+	// 6. Start Server with Graceful Shutdown
+	srv := &http.Server{
+		Addr:    ":" + cfg.Port,
+		Handler: r,
 	}
+
+	go func() {
+		logger.Log.Info("Server listening", zap.String("address", srv.Addr))
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			logger.Log.Fatal("Failed to start server", zap.Error(err))
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	logger.Log.Info("Shutting down server...")
+
+	ctxShutdown, cancelShutdown := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelShutdown()
+
+	if err := srv.Shutdown(ctxShutdown); err != nil {
+		logger.Log.Fatal("Server forced to shutdown", zap.Error(err))
+	}
+
+	if err := rdb.Close(); err != nil {
+		logger.Log.Error("Failed to close Redis connection", zap.Error(err))
+	} else {
+		logger.Log.Info("Redis connection closed")
+	}
+
+	logger.Log.Info("Server exiting")
 }
